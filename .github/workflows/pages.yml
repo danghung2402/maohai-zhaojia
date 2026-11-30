@@ -19,26 +19,39 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.data.outputs.deploy }}
     steps:
       - uses: actions/checkout@v7
 
       - name: 下載最新開放資料
+        id: data
         run: |
-          if ! python3 scripts/update_data.py; then
+          if python3 scripts/update_data.py; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "::warning::開放資料下載失敗，今天不重新部署，網站保留上一次成功更新的資料"
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
             echo "::warning::開放資料下載失敗，這次沿用 repo 內的資料"
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: 檢查資料與網頁
+        if: steps.data.outputs.deploy == 'true'
         run: python3 scripts/check_site.py
 
       - uses: actions/configure-pages@v6
+        if: steps.data.outputs.deploy == 'true'
 
       - uses: actions/upload-pages-artifact@v5
+        if: steps.data.outputs.deploy == 'true'
         with:
           path: .
 
   deploy:
     needs: build
+    if: needs.build.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
