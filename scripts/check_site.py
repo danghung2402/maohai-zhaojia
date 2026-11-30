@@ -51,7 +51,7 @@ def main():
         errors.append(f"shelter count {shelters} != meta {meta['shelters']}")
 
     page = (ROOT / "index.html").read_text(encoding="utf-8")
-    for ref in re.findall(r'(?:href|src)="(assets/[^"]+)"', page):
+    for ref in re.findall(r'(?:href|src)="(assets/[^"?]+)', page):
         if not (ROOT / ref).exists():
             errors.append(f"index.html references missing {ref}")
     if page.count("<h1") != 1:

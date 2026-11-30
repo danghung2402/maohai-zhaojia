@@ -41,6 +41,10 @@ jobs:
         if: steps.data.outputs.deploy == 'true'
         run: python3 scripts/check_site.py
 
+      - name: 加上版本號，讓瀏覽器載入最新的 CSS 與 JS
+        if: steps.data.outputs.deploy == 'true'
+        run: sed -i "s/?v=dev/?v=${GITHUB_SHA::7}/g" index.html
+
       - uses: actions/configure-pages@v6
         if: steps.data.outputs.deploy == 'true'
 
