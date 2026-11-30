@@ -282,7 +282,10 @@
     shelter.className = 'card-shelter';
     shelter.innerHTML = ICON.pin;
     shelter.appendChild(document.createTextNode(a.place ? `${a.shelter.name}（${a.place}）` : a.shelter.name));
-    body.append(title, meta, shelter);
+    const date = document.createElement('p');
+    date.className = 'card-date';
+    date.textContent = a.open ? `開放認養 ${a.open}` : '開放認養日期未提供';
+    body.append(title, meta, shelter, date);
     if (a.gone) {
       const gone = document.createElement('p');
       gone.className = 'card-gone';
