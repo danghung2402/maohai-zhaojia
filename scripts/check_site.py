@@ -57,7 +57,7 @@ def main():
     if page.count("<h1") != 1:
         errors.append("index.html should have exactly one h1")
 
-    for path in [ROOT / "index.html", ROOT / "README.md", *(ROOT / "assets").glob("*")]:
+    for path in [ROOT / "index.html", ROOT / "README.md", ROOT / "AGENTS.md", *(ROOT / "assets").glob("*")]:
         if path.exists() and re.search(r"P\d{8}", path.read_text(encoding="utf-8")):
             errors.append(f"{path.name}: looks like it contains a student ID")
 
