@@ -531,6 +531,22 @@
     refresh();
   });
 
+  /* ---------- clock (Taiwan time) ---------- */
+  const clock = $('clock');
+  const clockFormat = new Intl.DateTimeFormat('zh-TW', {
+    timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  });
+  function tick() {
+    const time = new Date();
+    const part = {};
+    clockFormat.formatToParts(time).forEach((p) => { part[p.type] = p.value; });
+    clock.textContent = `${part.year}/${part.month}/${part.day}（${part.weekday}）${part.hour}:${part.minute}:${part.second}`;
+    clock.dateTime = time.toISOString();
+  }
+  tick();
+  setInterval(tick, 1000);
+
   /* ---------- start ---------- */
   async function start() {
     const urlCity = applyFiltersFromURL();

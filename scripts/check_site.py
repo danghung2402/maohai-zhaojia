@@ -57,9 +57,17 @@ def main():
     if page.count("<h1") != 1:
         errors.append("index.html should have exactly one h1")
 
+    if "吳登雄" not in page or "P16157020" not in page or "Final Project" not in page or 'id="clock"' not in page:
+        errors.append("index.html: the author bar (name, student ID, Final Project, clock) is missing")
+    private = re.compile(
+        r"[A-Za-z0-9._%+-]+@(?!users\.noreply\.github\.com)[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
+        r"|[A-Za-z]:\\Users\\|/Users/[^/\s]+/"
+    )
     for path in [ROOT / "index.html", ROOT / "README.md", ROOT / "AGENTS.md", *(ROOT / "assets").glob("*")]:
-        if path.exists() and re.search(r"P\d{8}", path.read_text(encoding="utf-8")):
-            errors.append(f"{path.name}: looks like it contains a student ID")
+        if path.exists():
+            found = private.search(path.read_text(encoding="utf-8"))
+            if found:
+                errors.append(f"{path.name}: looks like private data ({found.group(0)[:40]})")
 
     if errors:
         print("FAILED")

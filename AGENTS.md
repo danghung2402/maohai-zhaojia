@@ -13,6 +13,7 @@
 - 照片卡片顯示照片、性別、毛色、體型、所在收容所與開放認養日期；詳細資料含收容編號（可複製）、絕育、地址、電話、撥打電話與 Google 地圖連結、收容所備註。
 - 收藏存在瀏覽器 localStorage，重新整理後保留，可跨縣市查看；分享連結 `?city=<slug>#a=<animal_id>`。
 - GitHub Actions 每天自動更新資料並部署到 GitHub Pages。
+- 頁首固定顯示作者列：「期末專案 Final Project」、中文姓名、學號，以及台灣時間時鐘（使用者要求，方便截圖佐證）；頁尾也有作者與學號。不要移除或改寫這兩處。
 
 不做：線上認養申請、會員或登入、即時通知、後端伺服器、AI 模型、API 金鑰、追蹤碼。新增功能或改變範圍前先問使用者。
 
@@ -48,6 +49,7 @@ scripts/check_site.py         檢查資料與網頁；失敗時結束碼 1
 - 表單要有可見標籤；按鈕可用鍵盤操作且有明顯 focus；收藏按鈕更新 `aria-pressed`；筆數與提示用 `aria-live`；詳細資料用 `<dialog>`。
 - 375px 手機寬度不得橫向溢出；尊重 `prefers-reduced-motion`。
 - localStorage key：`maohai:favorites:v1`（收藏快照）、`maohai:city`（上次縣市）。無法寫入時顯示提示並維持當次操作。
+- 時鐘以 `Intl.DateTimeFormat`（`Asia/Taipei`）每秒更新，格式 `YYYY/MM/DD（週X）HH:MM:SS`，不設 `aria-live`。
 
 ## 5. 修改流程
 
@@ -64,7 +66,7 @@ scripts/check_site.py         檢查資料與網頁；失敗時結束碼 1
 
 ## 7. 不可以做的事
 
-- 不在 repo 放學號、姓名、電子郵件、本機路徑或任何機密（`check_site.py` 會檢查疑似學號）。commit 使用 GitHub noreply 信箱。
+- 作者列的中文姓名與學號是使用者決定公開的；除此之外不在 repo 放其他個資或機密，例如電子郵件、本機路徑、帳號密碼（`check_site.py` 會檢查電子郵件、本機路徑與作者列是否存在）。commit 使用 GitHub noreply 信箱。
 - 不宣稱網站是第一個或唯一的認養平台；同類服務已存在。
 - 不宣稱動物一定還在收容所；一律提醒「以收容所公告為準」，不提供認養審核或健康判斷。
 - 驗收或報告中的數字必須來自實際執行紀錄，不可估計或捏造。
