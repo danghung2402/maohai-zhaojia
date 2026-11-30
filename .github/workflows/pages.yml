@@ -1,0 +1,48 @@
+name: 更新資料並部署網站
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 21 * * *" # 每天台灣時間 05:30
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 下載最新開放資料
+        run: |
+          if ! python3 scripts/update_data.py; then
+            echo "::warning::開放資料下載失敗，這次沿用 repo 內的資料"
+          fi
+
+      - name: 檢查資料與網頁
+        run: python3 scripts/check_site.py
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

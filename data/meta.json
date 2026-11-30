@@ -1,0 +1,167 @@
+{
+  "updated": "2026-12-01T00:27:13+08:00",
+  "data_date": "2026-12-01",
+  "provider": "農業部",
+  "dataset": "https://data.gov.tw/dataset/85903",
+  "source": "https://data.moa.gov.tw/Service/OpenData/TransService.aspx?UnitId=QcbUEzN6E6DL&IsTransData=1",
+  "license": "政府資料開放授權條款－第1版",
+  "total": 8763,
+  "shelters": 37,
+  "no_photo": 1854,
+  "counties": [
+    {
+      "name": "臺北市",
+      "slug": "taipei",
+      "count": 943,
+      "dogs": 674,
+      "cats": 269
+    },
+    {
+      "name": "新北市",
+      "slug": "new-taipei",
+      "count": 3062,
+      "dogs": 1299,
+      "cats": 1763
+    },
+    {
+      "name": "基隆市",
+      "slug": "keelung",
+      "count": 158,
+      "dogs": 103,
+      "cats": 55
+    },
+    {
+      "name": "桃園市",
+      "slug": "taoyuan",
+      "count": 488,
+      "dogs": 396,
+      "cats": 92
+    },
+    {
+      "name": "新竹市",
+      "slug": "hsinchu-city",
+      "count": 150,
+      "dogs": 125,
+      "cats": 19
+    },
+    {
+      "name": "新竹縣",
+      "slug": "hsinchu-county",
+      "count": 125,
+      "dogs": 103,
+      "cats": 22
+    },
+    {
+      "name": "苗栗縣",
+      "slug": "miaoli",
+      "count": 165,
+      "dogs": 117,
+      "cats": 48
+    },
+    {
+      "name": "臺中市",
+      "slug": "taichung",
+      "count": 77,
+      "dogs": 63,
+      "cats": 14
+    },
+    {
+      "name": "彰化縣",
+      "slug": "changhua",
+      "count": 388,
+      "dogs": 374,
+      "cats": 14
+    },
+    {
+      "name": "南投縣",
+      "slug": "nantou",
+      "count": 327,
+      "dogs": 280,
+      "cats": 47
+    },
+    {
+      "name": "雲林縣",
+      "slug": "yunlin",
+      "count": 378,
+      "dogs": 365,
+      "cats": 13
+    },
+    {
+      "name": "嘉義市",
+      "slug": "chiayi-city",
+      "count": 27,
+      "dogs": 24,
+      "cats": 3
+    },
+    {
+      "name": "嘉義縣",
+      "slug": "chiayi-county",
+      "count": 7,
+      "dogs": 2,
+      "cats": 3
+    },
+    {
+      "name": "臺南市",
+      "slug": "tainan",
+      "count": 594,
+      "dogs": 511,
+      "cats": 81
+    },
+    {
+      "name": "高雄市",
+      "slug": "kaohsiung",
+      "count": 582,
+      "dogs": 561,
+      "cats": 20
+    },
+    {
+      "name": "屏東縣",
+      "slug": "pingtung",
+      "count": 72,
+      "dogs": 70,
+      "cats": 1
+    },
+    {
+      "name": "宜蘭縣",
+      "slug": "yilan",
+      "count": 256,
+      "dogs": 211,
+      "cats": 43
+    },
+    {
+      "name": "花蓮縣",
+      "slug": "hualien",
+      "count": 157,
+      "dogs": 129,
+      "cats": 28
+    },
+    {
+      "name": "臺東縣",
+      "slug": "taitung",
+      "count": 76,
+      "dogs": 64,
+      "cats": 12
+    },
+    {
+      "name": "澎湖縣",
+      "slug": "penghu",
+      "count": 300,
+      "dogs": 284,
+      "cats": 16
+    },
+    {
+      "name": "金門縣",
+      "slug": "kinmen",
+      "count": 367,
+      "dogs": 184,
+      "cats": 183
+    },
+    {
+      "name": "連江縣",
+      "slug": "lienchiang",
+      "count": 64,
+      "dogs": 59,
+      "cats": 5
+    }
+  ]
+}

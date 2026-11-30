@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>毛孩找家｜全台待認養貓狗一頁看完</title>
+  <meta name="description" content="整理農業部「動物認領養」開放資料，依縣市、種類、年齡與體型篩選全台公立收容所正在等待新家的貓狗，也能找到等待最久的毛孩。">
+  <meta name="theme-color" content="#1d6b64">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%231d6b64'/%3E%3Cg fill='%23fff'%3E%3Cellipse cx='19' cy='27' rx='5' ry='6.5' transform='rotate(-18 19 27)'/%3E%3Cellipse cx='27.5' cy='18.5' rx='5' ry='6.8'/%3E%3Cellipse cx='36.5' cy='18.5' rx='5' ry='6.8'/%3E%3Cellipse cx='45' cy='27' rx='5' ry='6.5' transform='rotate(18 45 27)'/%3E%3Cpath d='M32 30c-7 0-14 8.5-14 14.5 0 4 3 6 6.5 6 3 0 4.8-1.6 7.5-1.6s4.5 1.6 7.5 1.6c3.5 0 6.5-2 6.5-6C46 38.5 39 30 32 30z'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#results">跳到認養名單</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./" aria-label="毛孩找家 首頁">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64"><g fill="currentColor"><ellipse cx="19" cy="27" rx="5" ry="6.5" transform="rotate(-18 19 27)"/><ellipse cx="27.5" cy="18.5" rx="5" ry="6.8"/><ellipse cx="36.5" cy="18.5" rx="5" ry="6.8"/><ellipse cx="45" cy="27" rx="5" ry="6.5" transform="rotate(18 45 27)"/><path d="M32 30c-7 0-14 8.5-14 14.5 0 4 3 6 6.5 6 3 0 4.8-1.6 7.5-1.6s4.5 1.6 7.5 1.6c3.5 0 6.5-2 6.5-6C46 38.5 39 30 32 30z"/></g></svg>
+        </span>
+        <span class="brand-text"><strong>毛孩找家</strong><small>全台待認養貓狗，一頁看完</small></span>
+      </a>
+      <button class="fav-toggle" id="favToggle" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.6-4.6-9.5-9.4C1 7.4 3.4 4 7 4c2.1 0 3.8 1.1 5 2.8C13.2 5.1 14.9 4 17 4c3.6 0 6 3.4 4.5 7.1-1.9 4.8-9.5 9.4-9.5 9.4z"/></svg>
+        <span>我的收藏</span><span class="fav-count" id="favCount">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap hero-inner">
+        <div>
+          <h1>每一隻都在等一個家</h1>
+          <p class="hero-lead">整理全台公立收容所的開放資料，依縣市與條件快速找到合適的毛孩，再直接聯絡收容所。</p>
+        </div>
+        <dl class="hero-stats" id="heroStats" aria-live="polite">
+          <div><dt>正在等待認養</dt><dd id="statTotal">—</dd></div>
+          <div><dt>收容所</dt><dd id="statShelters">—</dd></div>
+          <div><dt>資料更新</dt><dd id="statDate">—</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="wrap filters" aria-label="篩選條件">
+      <form id="filterForm" class="filter-grid" autocomplete="off">
+        <label class="field field-city">
+          <span class="field-label">縣市</span>
+          <select id="city" name="city" disabled><option>載入中…</option></select>
+        </label>
+        <fieldset class="field segmented" id="kindGroup">
+          <legend class="field-label">種類</legend>
+          <div class="segments">
+            <label><input type="radio" name="kind" value="" checked><span>全部</span></label>
+            <label><input type="radio" name="kind" value="狗"><span>狗</span></label>
+            <label><input type="radio" name="kind" value="貓"><span>貓</span></label>
+          </div>
+        </fieldset>
+        <label class="field">
+          <span class="field-label">性別</span>
+          <select id="sex" name="sex"><option value="">不限</option><option value="M">公</option><option value="F">母</option></select>
+        </label>
+        <label class="field">
+          <span class="field-label">年齡</span>
+          <select id="age" name="age"><option value="">不限</option><option value="CHILD">幼年</option><option value="ADULT">成年</option></select>
+        </label>
+        <label class="field">
+          <span class="field-label">體型</span>
+          <select id="body" name="body"><option value="">不限</option><option value="SMALL">小型</option><option value="MEDIUM">中型</option><option value="BIG">大型</option></select>
+        </label>
+        <label class="field">
+          <span class="field-label">排序</span>
+          <select id="sort" name="sort"><option value="new">最新開放</option><option value="wait">等待最久</option></select>
+        </label>
+        <label class="field field-search">
+          <span class="field-label">搜尋毛色、品種或收容所</span>
+          <input id="q" name="q" type="search" placeholder="例如：橘、三花、柴犬、善化" enterkeyhint="search">
+        </label>
+        <label class="field field-check">
+          <input type="checkbox" id="photoOnly" name="photo">
+          <span>只看有照片</span>
+        </label>
+      </form>
+    </section>
+
+    <section class="wrap results" id="results" tabindex="-1" aria-labelledby="resultTitle">
+      <div class="results-head">
+        <h2 id="resultTitle">正在載入…</h2>
+        <p id="resultCount" class="result-count" aria-live="polite"></p>
+      </div>
+      <p class="fav-banner" id="favBanner" hidden>
+        正在看「我的收藏」，收藏只存在這個瀏覽器。
+        <button type="button" class="link-btn" id="favBack">回到全部毛孩</button>
+      </p>
+      <div id="grid" class="grid" aria-busy="true"></div>
+      <div class="empty" id="empty" hidden>
+        <p class="empty-title" id="emptyTitle">沒有符合條件的毛孩</p>
+        <p class="empty-text" id="emptyText">換個條件試試看，或清除所有篩選。</p>
+        <button type="button" class="btn" id="resetBtn">清除篩選</button>
+      </div>
+      <div class="more-wrap"><button type="button" class="btn btn-wide" id="moreBtn" hidden>顯示更多</button></div>
+    </section>
+  </main>
+
+  <dialog class="detail" id="detail" aria-labelledby="detailTitle">
+    <article class="detail-card">
+      <button type="button" class="icon-btn detail-close" id="detailClose" aria-label="關閉">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <div class="detail-photo"><img id="dPhoto" alt="" referrerpolicy="no-referrer"></div>
+      <div class="detail-body">
+        <p class="detail-kicker" id="dKicker"></p>
+        <h2 id="detailTitle"></h2>
+        <p class="wait-pill" id="dWait"></p>
+        <dl class="facts">
+          <div><dt>收容編號</dt><dd><span id="dNo"></span> <button type="button" class="link-btn" id="dCopyNo">複製</button></dd></div>
+          <div><dt>品種</dt><dd id="dBreed"></dd></div>
+          <div><dt>毛色</dt><dd id="dColor"></dd></div>
+          <div><dt>體型</dt><dd id="dBody"></dd></div>
+          <div><dt>絕育</dt><dd id="dFixed"></dd></div>
+          <div><dt>開放認養</dt><dd id="dOpen"></dd></div>
+          <div><dt>收容所</dt><dd id="dShelter"></dd></div>
+          <div><dt>地址</dt><dd id="dAddr"></dd></div>
+          <div><dt>電話</dt><dd id="dTel"></dd></div>
+        </dl>
+        <p class="detail-note" id="dNote" hidden></p>
+        <div class="detail-actions">
+          <a class="btn btn-primary" id="dCall" href="#">撥打電話</a>
+          <a class="btn" id="dMap" href="#" target="_blank" rel="noopener">Google 地圖</a>
+          <button type="button" class="btn" id="dFav" aria-pressed="false">收藏</button>
+          <button type="button" class="btn" id="dShare">分享連結</button>
+        </div>
+        <p class="fine">打電話詢問時請提供收容編號。資料每天更新一次，毛孩可能已被認養，實際狀況以收容所為準。</p>
+      </div>
+    </article>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>資料來源：農業部「動物認領養」開放資料（<a href="https://data.gov.tw/dataset/85903" target="_blank" rel="noopener">政府資料開放平臺</a>），依政府資料開放授權條款－第1版使用。</p>
+      <p>本站只整理與顯示公開資料，不提供認養審核或健康判斷；認養手續請直接聯絡收容所。<span id="footerDate"></span></p>
+      <p>AI 課程期末專案作品 · <a href="https://github.com/danghung2402/maohai-zhaojia" target="_blank" rel="noopener">GitHub 原始碼</a></p>
+    </div>
+  </footer>
+
+  <script src="assets/app.js" defer></script>
+</body>
+</html>
