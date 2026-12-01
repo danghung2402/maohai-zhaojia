@@ -13,7 +13,7 @@
 - `scripts/update_data.py`：下載開放資料（約 9 MB），只保留網站需要的欄位，依縣市輸出 `data/city/<縣市>.json` 與 `data/meta.json`。只用 Python 標準函式庫；下載不完整時不會覆蓋舊資料。
 - `scripts/check_site.py`：檢查資料筆數、欄位、日期格式、照片網址與網頁引用的檔案。
 - `index.html`、`assets/`：純 HTML、CSS、JavaScript 的靜態網頁，收藏存在瀏覽器的 localStorage。
-- `.github/workflows/pages.yml`：每天台灣時間 05:30、每次 push 或手動執行時更新資料並部署到 GitHub Pages。
+- `.github/workflows/pages.yml`：每天台灣時間 05:47 與 17:47、每次 push 或手動執行時更新資料並部署到 GitHub Pages。
 
 ## 在自己的電腦預覽
 
@@ -28,6 +28,6 @@ python -m http.server 8000         # 再打開 http://localhost:8000
 ## 資料來源與限制
 
 - 資料來源：農業部「動物認領養」開放資料（[政府資料開放平臺 dataset 85903](https://data.gov.tw/dataset/85903)），依政府資料開放授權條款－第1版使用。照片直接連到開放資料提供的網址。
-- 資料每天更新一次，毛孩可能已被認養但網站尚未更新，認養前請以收容所公告為準。
+- 資料每天更新兩次，毛孩可能已被認養但網站尚未更新，認養前請以收容所公告為準。
 - 部分欄位由各收容所填寫，可能空白或不一致；網站只整理與顯示公開資料，不提供認養審核或健康判斷。
 - 開放日期空白或在未來的資料不參與「等待最久」排序。

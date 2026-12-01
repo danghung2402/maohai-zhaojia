@@ -4,7 +4,9 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "30 21 * * *" # 每天台灣時間 05:30
+    # 每天台灣時間 05:47、17:47 各一次：避開整點與半點的尖峰，其中一次被 GitHub 延誤或略過時，另一次仍會更新
+    - cron: "47 21 * * *"
+    - cron: "47 9 * * *"
   workflow_dispatch:
 
 permissions:
