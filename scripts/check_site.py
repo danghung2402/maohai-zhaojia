@@ -57,8 +57,9 @@ def main():
     if page.count("<h1") != 1:
         errors.append("index.html should have exactly one h1")
 
-    if "吳登雄" not in page or "P16157020" not in page or "Final Project" not in page or 'id="clock"' not in page:
-        errors.append("index.html: the author bar (name, student ID, Final Project, clock) is missing")
+    author_bar = ["吳登雄", "P16157020", "國立成功大學 NCKU", "Final Project", 'id="clock"']
+    if any(item not in page for item in author_bar):
+        errors.append("index.html: the author bar (school, name, student ID, Final Project, clock) is missing")
     private = re.compile(
         r"[A-Za-z0-9._%+-]+@(?!users\.noreply\.github\.com)[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
         r"|[A-Za-z]:\\Users\\|/Users/[^/\s]+/"
