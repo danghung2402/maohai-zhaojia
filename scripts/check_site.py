@@ -14,13 +14,20 @@ DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 def main():
     errors = []
     meta = json.loads((DATA / "meta.json").read_text(encoding="utf-8"))
-    total, ids, shelters, cities = 0, set(), 0, 0
+    total, ids, shelters, cities, areas = 0, set(), 0, 0, {}
     for county in meta["counties"]:
         path = DATA / "city" / f"{county['slug']}.json"
         if county["count"] == 0:
             if path.exists():
                 errors.append(f"{path.name}: file exists but meta count is 0")
             continue
+        area = county.get("area")
+        if type(area) is not int or area <= 0:
+            errors.append(f"meta.json {county['slug']}: missing area id (needed for the live data request)")
+        elif area in areas:
+            errors.append(f"meta.json: area id {area} used by both {areas[area]} and {county['slug']}")
+        else:
+            areas[area] = county["slug"]
         if not path.exists():
             errors.append(f"{path.name}: missing")
             continue
@@ -56,6 +63,13 @@ def main():
             errors.append(f"index.html references missing {ref}")
     if page.count("<h1") != 1:
         errors.append("index.html should have exactly one h1")
+
+    if 'id="sourceNote"' not in page:
+        errors.append("index.html: the data source note (id=sourceNote) is missing")
+    source = re.search(r'^SOURCE_URL = "([^"]+)"', (ROOT / "scripts" / "update_data.py").read_text(encoding="utf-8"), re.M)
+    app = (ROOT / "assets" / "app.js").read_text(encoding="utf-8")
+    if not source or f"const LIVE_API = '{source.group(1)}';" not in app:
+        errors.append("assets/app.js: LIVE_API must be the same URL as SOURCE_URL in update_data.py")
 
     author_bar = ["吳登雄", "P16157020", "國立成功大學 NCKU", "Final Project", 'id="clock"']
     if any(item not in page for item in author_bar):

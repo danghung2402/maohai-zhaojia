@@ -11,6 +11,7 @@ run leaves the published data untouched.
 """
 import argparse
 import json
+from collections import Counter
 import re
 import shutil
 import sys
@@ -74,6 +75,12 @@ def county_of(record):
     return None
 
 
+def area_id(value):
+    """農業部的縣市代碼 animal_area_pkid; the browser uses it to ask the API for one county."""
+    text = clean(value)
+    return int(text) if text.isdigit() else None
+
+
 def photo_url(value):
     url = clean(value)
     if not url.lower().startswith(("http://", "https://")):
@@ -98,7 +105,7 @@ def download(retries=3):
 
 
 def build(records):
-    groups = {name: {"shelters": [], "index": {}, "animals": []} for name in COUNTY_NAMES}
+    groups = {name: {"shelters": [], "index": {}, "animals": [], "areas": Counter()} for name in COUNTY_NAMES}
     seen, skipped, no_photo, data_dates = set(), [], 0, set()
     for record in records:
         if clean(record.get("animal_status")).upper() != "OPEN":
@@ -112,6 +119,9 @@ def build(records):
             continue
         seen.add(animal_id)
         group = groups[county]
+        area = area_id(record.get("animal_area_pkid"))
+        if area is not None:
+            group["areas"][area] += 1
         shelter_name = clean(record.get("shelter_name"))
         if shelter_name not in group["index"]:
             group["index"][shelter_name] = len(group["shelters"])
@@ -173,30 +183,56 @@ def write(groups, no_photo, data_date):
         for name, slug in COUNTIES:
             group = groups[name]
             animals = group["animals"]
-            meta["counties"].append({
+            entry = {
                 "name": name,
                 "slug": slug,
                 "count": len(animals),
                 "dogs": sum(1 for a in animals if a["kind"] == "狗"),
                 "cats": sum(1 for a in animals if a["kind"] == "貓"),
-            })
+            }
+            if group["areas"]:
+                entry["area"] = group["areas"].most_common(1)[0][0]
+            meta["counties"].append(entry)
             if animals:
                 payload = {"county": name, "slug": slug, "shelters": group["shelters"], "animals": animals}
                 (temp / "city" / f"{slug}.json").write_text(
                     json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         (temp / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-        backup = ROOT / "data.old"
-        if backup.exists():
-            shutil.rmtree(backup)
-        if DATA.exists():
-            DATA.rename(backup)
-        temp.rename(DATA)
-        if backup.exists():
-            shutil.rmtree(backup)
+        swap_in(temp)
     finally:
         if temp.exists():
             shutil.rmtree(temp, ignore_errors=True)
     return meta
+
+
+def retry(action, attempts=5):
+    """On Windows, antivirus or indexing can lock freshly written files for a moment."""
+    for attempt in range(attempts):
+        try:
+            return action()
+        except PermissionError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(1 + attempt)
+
+
+def swap_in(temp):
+    """Replace data/ with the new folder; if that fails, put the old data/ back."""
+    backup = ROOT / "data.old"
+    if backup.exists():
+        shutil.rmtree(backup)
+    moved = False
+    try:
+        if DATA.exists():
+            retry(lambda: DATA.rename(backup))
+            moved = True
+        retry(lambda: temp.rename(DATA))
+    except OSError:
+        if moved and not DATA.exists():
+            backup.rename(DATA)
+        raise
+    if backup.exists():
+        shutil.rmtree(backup, ignore_errors=True)
 
 
 def main():

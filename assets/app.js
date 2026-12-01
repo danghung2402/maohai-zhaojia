@@ -5,6 +5,10 @@
   const FAV_KEY = 'maohai:favorites:v1';
   const CITY_KEY = 'maohai:city';
   const DEFAULT_CITY = 'tainan';
+  // 農業部開放資料 API（允許跨網域讀取）；必須與 scripts/update_data.py 的 SOURCE_URL 相同
+  const LIVE_API = 'https://data.moa.gov.tw/Service/OpenData/TransService.aspx?UnitId=QcbUEzN6E6DL&IsTransData=1';
+  const LIVE_WAIT = 2000;     // 即時資料這麼久還沒到，就先顯示備份資料
+  const LIVE_TIMEOUT = 20000; // 超過這個時間就放棄即時資料
   const LABEL = {
     sex: { M: '公', F: '母', N: '性別未填' },
     age: { CHILD: '幼年', ADULT: '成年' },
@@ -25,13 +29,16 @@
     more: $('moreBtn'), title: $('resultTitle'), count: $('resultCount'), results: $('results'),
     favToggle: $('favToggle'), favCount: $('favCount'), favBanner: $('favBanner'), favBack: $('favBack'),
     statTotal: $('statTotal'), statShelters: $('statShelters'), statDate: $('statDate'), footerDate: $('footerDate'),
-    dialog: $('detail'), toast: $('toast'),
+    source: $('sourceNote'), dialog: $('detail'), toast: $('toast'),
   };
 
   const state = {
     meta: null,
     slug: DEFAULT_CITY,
-    cache: new Map(),
+    cache: new Map(),   // slug -> 已整理的名單
+    source: new Map(),  // slug -> { live, at, failed }：名單來自即時資料或備份
+    counts: new Map(),  // slug -> 即時資料的隻數
+    pending: new Map(), // slug -> 載入中的 Promise
     favView: false,
     shown: PAGE,
     list: [],
@@ -103,13 +110,215 @@
     });
   }
 
-  async function loadCounty(slug) {
-    if (state.cache.has(slug)) return state.cache.get(slug);
+  /* ---------- live data: same rules as build() in scripts/update_data.py ---------- */
+  function clean(value) {
+    return String(value ?? '').replace(/\s+/g, ' ').trim();
+  }
+
+  function parseDate(value) {
+    const m = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(clean(value));
+    if (!m) return null;
+    const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    if (y < 2000) return null;
+    const day = new Date(Date.UTC(y, mo - 1, d));
+    if (day.getUTCMonth() !== mo - 1 || day.getUTCDate() !== d) return null;
+    return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  }
+
+  function photoUrl(value) {
+    const url = clean(value);
+    const lower = url.toLowerCase();
+    if (lower.startsWith('https://')) return url;
+    if (lower.startsWith('http://')) return `https://${url.slice(7)}`;
+    return '';
+  }
+
+  function countyOfRecord(record, names) {
+    const address = clean(record.shelter_address).replace(/台/g, '臺').replace(/ /g, '');
+    for (const name of names) if (address.startsWith(name)) return name;
+    for (const field of ['shelter_name', 'animal_place']) {
+      const text = clean(record[field]).replace(/台/g, '臺');
+      for (const name of names) if (text.startsWith(name)) return name;
+    }
+    for (const name of names) if (address.includes(name)) return name;
+    return null;
+  }
+
+  function buildLive(records, county) {
+    const names = state.meta.counties.map((c) => c.name);
+    const shelters = [];
+    const index = new Map();
+    const animals = [];
+    const seen = new Set();
+    records.forEach((r) => {
+      if (!r || typeof r !== 'object') return;
+      if (clean(r.animal_status).toUpperCase() !== 'OPEN') return;
+      const id = clean(r.animal_id);
+      if (!id || seen.has(id) || countyOfRecord(r, names) !== county.name) return;
+      seen.add(id);
+      const shelterName = clean(r.shelter_name);
+      if (!index.has(shelterName)) {
+        index.set(shelterName, shelters.length);
+        shelters.push({ name: shelterName, addr: clean(r.shelter_address), tel: clean(r.shelter_tel) });
+      }
+      const animal = {
+        id,
+        no: clean(r.animal_subid),
+        kind: clean(r.animal_kind),
+        breed: clean(r.animal_Variety),
+        sex: clean(r.animal_sex).toUpperCase(),
+        age: clean(r.animal_age).toUpperCase(),
+        body: clean(r.animal_bodytype).toUpperCase(),
+        color: clean(r.animal_colour),
+        fixed: clean(r.animal_sterilization).toUpperCase(),
+        open: parseDate(r.animal_opendate),
+        s: index.get(shelterName),
+        photo: photoUrl(r.album_file),
+      };
+      const note = [clean(r.animal_remark), clean(r.animal_caption)].filter(Boolean).join('\n');
+      if (note) animal.note = note;
+      const place = clean(r.animal_place);
+      if (place && place !== shelterName) animal.place = place;
+      animals.push(animal);
+    });
+    return { county: county.name, slug: county.slug, shelters, animals };
+  }
+
+  async function loadLive(county) {
+    if (!Number.isInteger(county.area)) throw new Error('no area id');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), LIVE_TIMEOUT);
+    try {
+      const response = await fetch(`${LIVE_API}&animal_area_pkid=${county.area}`, {
+        cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: controller.signal,
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const records = await response.json();
+      if (!Array.isArray(records)) throw new Error('unexpected JSON');
+      const payload = buildLive(records, county);
+      if (!payload.animals.length && county.count > 0) throw new Error('no animals');
+      return prepare(payload);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function loadBackup(slug) {
     const response = await fetch(`data/city/${slug}.json`, { cache: 'no-cache' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const list = prepare(await response.json());
+    return prepare(await response.json());
+  }
+
+  function store(slug, list, info) {
     state.cache.set(slug, list);
+    state.source.set(slug, info);
+    if (info.live) {
+      state.counts.set(slug, list.length);
+      updateCounts();
+    }
+  }
+
+  const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+  // 先等即時資料 LIVE_WAIT 毫秒；沒到就先用備份，即時資料之後到了再換上
+  async function fetchCounty(slug) {
+    const county = state.meta.counties.find((c) => c.slug === slug);
+    const live = loadLive(county);
+    const backup = loadBackup(slug);
+    backup.catch(() => {});
+    const first = await Promise.race([
+      live.then((list) => ({ list }), () => ({ failed: true })),
+      sleep(LIVE_WAIT).then(() => ({ late: true })),
+    ]);
+    if (first.list) {
+      store(slug, first.list, { live: true, at: new Date() });
+      return first.list;
+    }
+    let list;
+    try {
+      list = await backup;
+    } catch (error) {
+      if (first.failed) throw error;
+      const fresh = await live;
+      store(slug, fresh, { live: true, at: new Date() });
+      return fresh;
+    }
+    store(slug, list, { live: false, failed: Boolean(first.failed) });
+    if (first.late) {
+      live.then((fresh) => {
+        store(slug, fresh, { live: true, at: new Date() });
+        lateArrival(slug);
+      }, () => {
+        state.source.set(slug, { live: false, failed: true });
+        if (slug === state.slug) showSource();
+      });
+    }
     return list;
+  }
+
+  function loadCounty(slug) {
+    if (state.cache.has(slug)) return Promise.resolve(state.cache.get(slug));
+    if (!state.pending.has(slug)) {
+      state.pending.set(slug, fetchCounty(slug).finally(() => state.pending.delete(slug)));
+    }
+    return state.pending.get(slug);
+  }
+
+  function lateArrival(slug) {
+    if (state.favView) {
+      refresh(true);
+    } else if (slug === state.slug) {
+      refresh(true);
+      toast('已換成農業部的最新名單');
+    }
+  }
+
+  const timeFormat = new Intl.DateTimeFormat('zh-TW', {
+    timeZone: 'Asia/Taipei', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+  function when(date) {
+    const parts = (d) => {
+      const p = {};
+      timeFormat.formatToParts(d).forEach((x) => { p[x.type] = x.value; });
+      return p;
+    };
+    const p = parts(date);
+    const t = parts(new Date());
+    const day = p.month === t.month && p.day === t.day ? '今天' : `${Number(p.month)}/${Number(p.day)}`;
+    return `${day} ${p.hour}:${p.minute}`;
+  }
+  function backupLabel() {
+    const t = Date.parse(state.meta.updated);
+    return Number.isFinite(t) ? when(new Date(t)) : state.meta.data_date;
+  }
+
+  function updateCounts() {
+    const count = (c) => (state.counts.has(c.slug) ? state.counts.get(c.slug) : c.count);
+    el.statTotal.textContent = `${fmt(state.meta.counties.reduce((sum, c) => sum + count(c), 0))} 隻`;
+    Array.from(el.city.options).forEach((option) => {
+      const c = state.meta.counties.find((x) => x.slug === option.value);
+      if (c) option.textContent = `${c.name}（${fmt(count(c))} 隻）`;
+    });
+  }
+
+  function showSource() {
+    const info = state.source.get(state.slug);
+    if (!info || state.favView) {
+      el.source.hidden = true;
+      return;
+    }
+    el.source.hidden = false;
+    if (info.live) {
+      el.source.className = 'source-note';
+      el.source.textContent = `資料來源：農業部開放資料，${when(info.at)} 即時取得。`;
+      el.statDate.textContent = when(info.at);
+      return;
+    }
+    el.statDate.textContent = backupLabel();
+    el.source.className = info.failed ? 'source-note backup' : 'source-note loading';
+    el.source.textContent = info.failed
+      ? `暫時連不上農業部，先顯示 ${backupLabel()} 的備份資料。`
+      : `正在向農業部取得最新名單，先顯示 ${backupLabel()} 的備份資料。`;
   }
 
   function countyName(slug) {
@@ -320,9 +529,9 @@
     el.more.textContent = `顯示更多（還有 ${fmt(rest)} 隻）`;
   }
 
-  async function refresh() {
+  async function refresh(keepShown) {
     const f = filters();
-    state.shown = PAGE;
+    if (keepShown !== true) state.shown = PAGE;
     el.favBanner.hidden = !state.favView;
     el.favToggle.setAttribute('aria-pressed', String(state.favView));
     let base;
@@ -336,7 +545,8 @@
       el.emptyText.textContent = '在卡片右上角按愛心，就會收藏在這裡。';
       el.reset.hidden = true;
     } else {
-      base = state.cache.get(state.slug) || [];
+      if (!state.cache.has(state.slug)) return; // 名單還在載入，載入完成後 selectCounty() 會再呼叫
+      base = state.cache.get(state.slug);
       const list = sortList(base.filter((a) => matches(a, f)), f.sort);
       state.list = list;
       el.title.textContent = `${countyName(state.slug)}的毛孩`;
@@ -347,6 +557,7 @@
     }
     el.empty.hidden = state.list.length > 0;
     renderPage();
+    showSource();
     syncURL();
   }
 
@@ -365,10 +576,19 @@
   async function selectCounty(slug) {
     state.slug = slug;
     writeStore(CITY_KEY, slug);
-    if (!state.cache.has(slug)) skeleton(8);
+    if (!state.cache.has(slug)) {
+      skeleton(8);
+      el.title.textContent = `${countyName(slug)}的毛孩`;
+      el.count.textContent = '正在取得最新名單…';
+      el.empty.hidden = true;
+      el.more.hidden = true;
+      el.source.hidden = true;
+    }
     try {
       await loadCounty(slug);
     } catch (error) {
+      if (state.slug !== slug) return;
+      el.source.hidden = true;
       el.grid.replaceChildren();
       el.count.textContent = '';
       el.title.textContent = '資料載入失敗';
@@ -377,6 +597,7 @@
       el.emptyText.textContent = '請檢查網路後重新整理頁面。';
       return;
     }
+    if (state.slug !== slug) return; // 等待期間使用者已換到別的縣市
     await refresh();
   }
 
@@ -550,6 +771,7 @@
   /* ---------- start ---------- */
   async function start() {
     const urlCity = applyFiltersFromURL();
+    const shared = /#a=([^&]+)/.exec(location.hash); // 先讀起來：載入名單時 syncURL() 會改寫網址
     let meta;
     try {
       const response = await fetch('data/meta.json', { cache: 'no-cache' });
@@ -567,8 +789,8 @@
     state.meta = meta;
     el.statTotal.textContent = `${fmt(meta.total)} 隻`;
     el.statShelters.textContent = `${fmt(meta.shelters)} 個`;
-    el.statDate.textContent = meta.data_date.replace(/-/g, '/');
-    el.footerDate.textContent = ` 資料日期：${meta.data_date}。`;
+    el.statDate.textContent = backupLabel();
+    el.footerDate.textContent = ` 名單在開啟網頁時向農業部即時取得；備份資料更新於 ${backupLabel()}。`;
 
     const options = meta.counties.filter((c) => c.count > 0).map((c) => {
       const option = document.createElement('option');
@@ -585,9 +807,9 @@
     updateFavUI();
     await selectCounty(state.slug);
 
-    const match = /#a=([^&]+)/.exec(location.hash);
-    if (match) {
-      const id = decodeURIComponent(match[1]);
+    if (shared) {
+      let id = shared[1];
+      try { id = decodeURIComponent(id); } catch (error) { /* 保留原字串 */ }
       const list = state.cache.get(state.slug) || [];
       const found = list.find((a) => String(a.id) === id);
       if (found) openDetail(found);

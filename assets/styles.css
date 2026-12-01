@@ -146,6 +146,10 @@ select { appearance: none; -webkit-appearance: none; padding-right: 34px; cursor
 .results-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; }
 .results-head h2 { margin: 0; font-size: 22px; }
 .result-count { margin: 0; color: var(--muted); font-size: 14.5px; }
+.source-note { display: flex; gap: 8px; margin: -4px 0 14px; color: var(--muted); font-size: 13.5px; }
+.source-note::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: .5em; border-radius: 50%; background: var(--brand); }
+.source-note.loading::before { background: var(--focus); }
+.source-note.backup::before { background: var(--accent); }
 .fav-banner {
   display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 0 0 14px;
   background: var(--accent-soft); border: 1px solid #f6cdb2; border-radius: 12px; padding: 10px 14px; font-size: 14.5px;
