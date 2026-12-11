@@ -26,7 +26,7 @@ python scripts/check_site.py       # 檢查資料與網頁
 python -m http.server 8000         # 再打開 http://localhost:8000
 ```
 
-排程下載失敗時不會重新部署，備份資料保留上一次成功更新的版本。若 GitHub Actions 長期無法連到開放資料網站，可以在自己的電腦執行 `update_data.py` 後把 `data/` 推上 GitHub，網站功能不受影響。也可以先手動下載 JSON，再用 `python scripts/update_data.py --source 檔名.json` 轉檔。
+排程下載失敗時不會重新部署，備份資料保留上一次成功更新的版本。若 GitHub Actions 長期無法連到開放資料網站，可以在自己的電腦執行 `update_data.py` 後把 `data/` 推上 GitHub。若 repo 裡已有當天的備份，push 時會直接用這份資料部署。也可以先手動下載 JSON，再用 `python scripts/update_data.py --source 檔名.json` 轉檔。
 
 ## 資料來源與限制
 
