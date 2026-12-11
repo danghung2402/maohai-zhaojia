@@ -106,6 +106,23 @@
         正在看「我的收藏」，收藏只存在這個瀏覽器。
         <button type="button" class="link-btn" id="favBack">回到全部毛孩</button>
       </p>
+      <details class="visit-plan" id="visitPlan" hidden>
+        <summary>
+          <span>全臺探訪清單</span>
+          <span id="visitCount" class="visit-count"></span>
+        </summary>
+        <div class="visit-body">
+          <div class="visit-actions">
+            <p>出發前請先致電收容所，確認毛孩狀態與探訪時間。</p>
+            <button type="button" class="btn btn-primary" id="visitCopy">複製清單，貼到 LINE</button>
+          </div>
+          <label class="visit-copy-fallback" id="visitCopyFallback" hidden>
+            請選取下方文字，再複製到 LINE。
+            <textarea id="visitText" rows="6" readonly></textarea>
+          </label>
+          <div id="visitGroups" class="visit-groups"></div>
+        </div>
+      </details>
       <div id="grid" class="grid" aria-busy="true"></div>
       <div class="empty" id="empty" hidden>
         <p class="empty-title" id="emptyTitle">沒有符合條件的毛孩</p>

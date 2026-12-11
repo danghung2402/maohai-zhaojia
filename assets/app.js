@@ -28,6 +28,8 @@
     grid: $('grid'), empty: $('empty'), emptyTitle: $('emptyTitle'), emptyText: $('emptyText'), reset: $('resetBtn'),
     more: $('moreBtn'), title: $('resultTitle'), count: $('resultCount'), results: $('results'),
     favToggle: $('favToggle'), favCount: $('favCount'), favBanner: $('favBanner'), favBack: $('favBack'),
+    visitPlan: $('visitPlan'), visitGroups: $('visitGroups'), visitCount: $('visitCount'),
+    visitCopy: $('visitCopy'), visitCopyFallback: $('visitCopyFallback'), visitText: $('visitText'),
     statTotal: $('statTotal'), statShelters: $('statShelters'), statDate: $('statDate'), footerDate: $('footerDate'),
     source: $('sourceNote'), dialog: $('detail'), toast: $('toast'),
   };
@@ -402,12 +404,14 @@
     } else {
       favorites[id] = {
         id, slug: a.slug, title: a.title, meta: metaOf(a), shelter: a.shelter.name,
+        no: a.no || '', shelterAddr: a.shelter.addr, shelterTel: a.shelter.tel, place: a.place || '',
         photo: a.photo || '', open: a.open || null, saved: new Date().toISOString().slice(0, 10),
       };
       toast(storageOk ? '已加入收藏，重新整理頁面也會保留' : '已收藏（這次瀏覽有效）');
     }
     writeStore(FAV_KEY, favorites);
     updateFavUI();
+    if (state.favView) refresh(true);
   }
 
   function updateFavUI() {
@@ -427,19 +431,112 @@
   }
 
   async function favoriteList() {
-    const saved = Object.values(favorites);
-    const slugs = [...new Set(saved.map((s) => s.slug).filter(Boolean))];
+    const slugs = [...new Set(Object.values(favorites).map((s) => s.slug).filter(Boolean))];
     await Promise.all(slugs.map((slug) => loadCounty(slug).catch(() => [])));
-    return saved.map((s) => {
+    return Object.values(favorites).map((s) => {
       const list = state.cache.get(s.slug) || [];
       const live = list.find((a) => String(a.id) === String(s.id));
       if (live) return live;
       return {
         id: s.id, slug: s.slug, title: s.title, metaText: s.meta, photo: s.photo, open: s.open, gone: true,
-        shelter: { name: s.shelter, addr: '', tel: '' }, wait: waitInfo(s.open), search: '',
+        no: s.no, place: s.place, shelter: { name: s.shelter, addr: s.shelterAddr || '', tel: s.shelterTel || '' },
+        wait: waitInfo(s.open), search: '',
       };
     });
   }
+
+  /* ---------- visit list ---------- */
+  function renderVisitList(animals) {
+    el.visitPlan.hidden = animals.length === 0;
+    if (!animals.length) el.visitPlan.open = false;
+    el.visitCopyFallback.hidden = true;
+
+    const byCounty = new Map();
+    animals.forEach((a) => {
+      const county = a.county || countyName(a.slug) || '縣市未提供';
+      const shelters = byCounty.get(county) || new Map();
+      byCounty.set(county, shelters);
+      const key = norm(a.shelter.name || a.shelter.addr) || String(a.id);
+      const group = shelters.get(key) || { name: a.shelter.name || '收容所未提供', addr: '', tel: '', animals: [] };
+      group.addr ||= a.shelter.addr;
+      group.tel ||= a.shelter.tel;
+      group.animals.push(a);
+      shelters.set(key, group);
+    });
+
+    const output = document.createDocumentFragment();
+    const message = ['🐾 全臺探訪清單'];
+    for (const [county, shelters] of [...byCounty].sort(([a], [b]) => a.localeCompare(b, 'zh-TW'))) {
+      const section = document.createElement('section');
+      const heading = document.createElement('h3');
+      heading.textContent = county;
+      section.appendChild(heading);
+      message.push('', `【${county}】`);
+
+      for (const group of shelters.values()) {
+        const stop = document.createElement('div');
+        stop.className = 'visit-stop';
+        const name = document.createElement('h4');
+        name.textContent = group.name;
+        stop.appendChild(name);
+        message.push(group.name);
+        if (group.addr) message.push(`地址：${group.addr}`);
+        if (group.tel) message.push(`電話：${group.tel}`);
+
+        const contacts = document.createElement('div');
+        contacts.className = 'visit-contacts';
+        if (group.addr) {
+          const address = document.createElement('span');
+          address.textContent = group.addr;
+          contacts.appendChild(address);
+        }
+        const digits = group.tel.replace(/[^\d+]/g, '');
+        if (digits) {
+          const call = document.createElement('a');
+          call.href = `tel:${digits}`;
+          call.textContent = group.tel;
+          contacts.appendChild(call);
+        }
+        if (group.addr) {
+          const map = document.createElement('a');
+          map.href = mapUrl(group.name, group.addr);
+          map.target = '_blank';
+          map.rel = 'noopener';
+          map.textContent = 'Google 地圖';
+          contacts.appendChild(map);
+        }
+        if (contacts.hasChildNodes()) stop.appendChild(contacts);
+
+        const list = document.createElement('ul');
+        group.animals.forEach((a) => {
+          const row = document.createElement('li');
+          const code = a.no ? `編號 ${a.no}` : '編號未提供';
+          const place = a.place ? ` · ${a.place}` : '';
+          const status = a.gone ? '（目前名單未找到，請先確認）' : '';
+          row.textContent = `${a.title} · ${code}${place}${status}`;
+          if (a.gone) row.className = 'visit-unconfirmed';
+          list.appendChild(row);
+          message.push(`• ${row.textContent}`);
+        });
+        stop.appendChild(list);
+        section.appendChild(stop);
+      }
+      output.appendChild(section);
+    }
+    message.push('', '出發前請先致電收容所，確認毛孩狀態與探訪時間。');
+    el.visitText.value = message.join('\n');
+    el.visitCount.textContent = `${fmt(animals.length)} 隻 · ${fmt(byCounty.size)} 個縣市`;
+    el.visitGroups.replaceChildren(output);
+  }
+
+  el.visitCopy.addEventListener('click', async () => {
+    const copied = await copy(el.visitText.value, '已複製探訪清單，可以貼到 LINE', '');
+    el.visitCopyFallback.hidden = copied;
+    if (!copied) {
+      el.visitText.focus();
+      el.visitText.select();
+    }
+  });
 
   /* ---------- rendering ---------- */
   function photoNode(a, className) {
@@ -537,14 +634,18 @@
     let base;
     if (state.favView) {
       base = await favoriteList();
+      if (!state.favView) return;
       el.title.textContent = '我的收藏';
       sortList(base, f.sort);
       state.list = base;
+      renderVisitList(base);
       el.count.textContent = `共 ${fmt(base.length)} 隻`;
       el.emptyTitle.textContent = '還沒有收藏的毛孩';
       el.emptyText.textContent = '在卡片右上角按愛心，就會收藏在這裡。';
       el.reset.hidden = true;
     } else {
+      el.visitPlan.hidden = true;
+      el.visitPlan.open = false;
       if (!state.cache.has(state.slug)) return; // 名單還在載入，載入完成後 selectCounty() 會再呼叫
       base = state.cache.get(state.slug);
       const list = sortList(base.filter((a) => matches(a, f)), f.sort);
@@ -604,6 +705,10 @@
   /* ---------- detail dialog ---------- */
   function setText(id, text) { $(id).textContent = text || '—'; }
 
+  function mapUrl(name, address) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${address}`.trim())}`;
+  }
+
   function openDetail(a) {
     state.current = a;
     const img = $('dPhoto');
@@ -641,9 +746,8 @@
     call.hidden = !digits;
     call.href = digits ? `tel:${digits}` : '#';
     const map = $('dMap');
-    const query = `${a.shelter.name} ${a.shelter.addr}`.trim();
-    map.hidden = !query;
-    map.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+    map.hidden = !a.shelter.name && !a.shelter.addr;
+    map.href = mapUrl(a.shelter.name, a.shelter.addr);
     $('dCopyNo').hidden = !a.no;
 
     updateFavUI();
@@ -685,10 +789,11 @@
   });
 
   /* ---------- clipboard and toast ---------- */
-  async function copy(text, message) {
+  async function copy(text, message, failureMessage = `請手動複製：${text}`) {
     try {
       await navigator.clipboard.writeText(text);
       toast(message);
+      return true;
     } catch (error) {
       const area = document.createElement('textarea');
       area.value = text;
@@ -700,7 +805,8 @@
       let ok = false;
       try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
       area.remove();
-      toast(ok ? message : `請手動複製：${text}`);
+      if (ok || failureMessage) toast(ok ? message : failureMessage);
+      return ok;
     }
   }
 
@@ -726,6 +832,9 @@
   el.form.addEventListener('submit', (event) => event.preventDefault());
   el.city.addEventListener('change', () => {
     state.favView = false;
+    el.favBanner.hidden = true;
+    el.visitPlan.hidden = true;
+    el.visitPlan.open = false;
     selectCounty(el.city.value);
   });
   el.more.addEventListener('click', () => {

@@ -155,6 +155,40 @@ select { appearance: none; -webkit-appearance: none; padding-right: 34px; cursor
   background: var(--accent-soft); border: 1px solid #f6cdb2; border-radius: 12px; padding: 10px 14px; font-size: 14.5px;
 }
 
+.visit-plan {
+  margin: 0 0 16px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface); box-shadow: var(--shadow);
+}
+.visit-plan summary {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding: 11px 16px;
+  min-height: 48px; cursor: pointer; color: var(--brand-dark); font-weight: 700;
+  background: var(--brand-soft); border-radius: var(--radius); list-style: none;
+}
+.visit-plan summary::-webkit-details-marker { display: none; }
+.visit-plan summary::after {
+  content: ""; flex: none; width: 8px; height: 8px; margin-left: auto;
+  border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg);
+}
+.visit-plan[open] summary { border-radius: var(--radius) var(--radius) 0 0; }
+.visit-plan[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.visit-count { color: var(--muted); font-size: 14px; font-weight: 400; }
+.visit-body { padding: 14px 16px 18px; }
+.visit-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.visit-actions p { margin: 0; color: var(--muted); font-size: 14px; }
+.visit-groups { display: grid; gap: 14px 20px; margin-top: 16px; }
+.visit-groups h3 { margin: 0 0 4px; color: var(--brand-dark); font-size: 17px; }
+.visit-stop { border-top: 1px solid var(--line); padding: 8px 0; overflow-wrap: anywhere; }
+.visit-stop h4 { margin: 0 0 3px; font-size: 15px; }
+.visit-contacts { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--muted); font-size: 13px; }
+.visit-stop ul { margin: 6px 0 0; padding-left: 20px; font-size: 14px; }
+.visit-unconfirmed { color: #9a4416; }
+.visit-copy-fallback { display: block; margin-top: 10px; color: var(--muted); font-size: 14px; }
+.visit-copy-fallback textarea {
+  display: block; width: 100%; margin-top: 4px; padding: 8px; border: 1px solid var(--line);
+  border-radius: 8px; color: var(--ink); background: var(--surface); font: inherit; resize: vertical;
+}
+@media (min-width: 760px) { .visit-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); }
 .card {
   position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
