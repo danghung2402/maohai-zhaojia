@@ -54,14 +54,51 @@ function waitText(p){
  const msg=p.wait.days===0?'今天開放':'已等待 '+p.wait.days.toLocaleString('en-US')+' 天'
  return '<div class="wait">'+msg+(p.wait.long?'<b>超過一年</b>':'')+'</div>'
 }
+const areas={'臺北市':2,'新北市':3,'基隆市':4,'宜蘭縣':5,'桃園市':6,'新竹縣':7,'新竹市':8,'苗栗縣':9,'臺中市':10,'彰化縣':11,'南投縣':12,'雲林縣':13,'嘉義縣':14,'嘉義市':15,'臺南市':16,'高雄市':17,'屏東縣':18,'花蓮縣':19,'臺東縣':20,'澎湖縣':21,'金門縣':22,'連江縣':23}
+const cityOf=p=>p.home.slice(0,3).replace('台','臺')
 function startApp(snapshot,source){
+// Keep partial results in this tab only. Never date the national backup from a city request.
+const regional=new Map()
+let request=null,cityStatus=''
+function stopCity(){
+ request?.abort()
+ request=null
+ cityStatus=''
+}
+async function updateCity(retry=false){
+ stopCity()
+ const city=form.elements.city.value
+ if(!areas[city]){showFreshness();return}
+ const controller=request=new AbortController()
+ cityStatus='正在查詢'+city+'，'
+ showFreshness()
+ try{
+  const data=await liveData(city,controller)
+  if(request!==controller)return
+  if(source==='全臺即時資料'&&snapshot.started>data.started){cityStatus='';showFreshness();return}
+  regional.delete(city)
+  regional.set(city,data)
+  cityStatus=''
+  refresh(snapshot,source)
+ }catch{
+  if(request!==controller)return
+  cityStatus=city+'查詢失敗，'
+  if(!retry)setTimeout(()=>{
+   if(request===controller&&form.elements.city.value===city)updateCity(true)
+  },60000)
+  showFreshness()
+ }
+}
 form.inert=false
 let pets,homes,stamp,fetched
 function applyData(){
-pets=snapshot.pets.filter(p=>(!p.end||p.end>=today)&&(calendarDay(p.start)===null||p.start<=today))
+const byId=new Map()
+for(const p of snapshot.pets)if(!regional.has(cityOf(p)))byId.set(p.id,p)
+for(const data of regional.values())for(const p of data.pets)byId.set(p.id,p)
+pets=[...byId.values()].filter(p=>(!p.end||p.end>=today)&&(calendarDay(p.start)===null||p.start<=today))
 for(const p of pets){
  p.wait=waiting(p,today)
- p.city=p.home.slice(0,3)
+ p.city=cityOf(p)
  p.breed||='未註明品種'
  p.key=norm([p.home,p.breed,p.color,p.code,p.id,p.kind].join(' '))
 }
@@ -74,15 +111,25 @@ $('#date').textContent=fetched+' 取得'
 }
 applyData()
 const labels={M:'公',F:'母',N:'未知',CHILD:'幼年',ADULT:'成年',SMALL:'小型',MEDIUM:'中型',BIG:'大型',狗:'狗狗',貓:'貓咪'}
-for(const [k,name,values] of [['city','縣市',new Set(homes.map(p=>p.city))],['kind','種類',['狗','貓']],['sex','性別',['M','F','N']],['age','年齡',['CHILD','ADULT']],['size','體型',['SMALL','MEDIUM','BIG']]]){
+for(const [k,name,values] of [['city','縣市',Object.keys(areas).sort((a,b)=>a.localeCompare(b,'zh-TW'))],['kind','種類',['狗','貓']],['sex','性別',['M','F','N']],['age','年齡',['CHILD','ADULT']],['size','體型',['SMALL','MEDIUM','BIG']]]){
  $('.clear').insertAdjacentHTML('beforebegin','<label><i>'+icon(k==='kind'?'paw':k)+'</i><select aria-label="'+name+'" name="'+k+'"><option value="">'+name+'</option>'+[...values].map(v=>'<option value="'+esc(v)+'">'+esc(labels[v]||v)+'</option>').join('')+'</select></label>')
 }
 function num(n){return n.toLocaleString('en-US')}
+function provenance(city){
+ const local=regional.get(city)
+ const time=local?.fetchedAt||stamp
+ const label=local?city+'即時資料':source
+ const when=local?time.slice(0,16).replaceAll('-','/').replace('T',' '):fetched
+ return {label,when,old:Date.now()-Date.parse(time)>24*3600000}
+}
 function showFreshness(){
- const old=Date.now()-Date.parse(stamp)>30*3600000
+ const city=form.elements.city.value
+ const {label,when,old}=provenance(city)
  const line=$('#freshness')
- line.classList.toggle('stale',old||source.includes('備份'))
- line.textContent=(old?'資料可能已過期。':'')+source+' · 資料更新時間 '+fetched+'（臺灣時間） · 認養狀態可能變動，出發前請先致電確認。'
+ const mixed=!city&&regional.size?'（部分縣市已另行更新）':''
+ line.classList.toggle('stale',old||label.includes('備份')||cityStatus.includes('失敗'))
+ const shown=cityStatus&&label.includes('備份')?label.split('，').pop():label
+ line.textContent=cityStatus+(old?'資料可能已過期。':'')+shown+mixed+' · 資料取得時間 '+when+'（臺灣時間） · 認養狀態可能變動，出發前請先致電確認。'
 }
 showFreshness()
 setInterval(showFreshness,60000)
@@ -272,6 +319,7 @@ async function copyNumber(button,number){
  }
 }
 function detail(p){
+ const info=provenance(p.city)
  const confirm='請洽收容所確認'
  // A contradictory note is a reason to defer to the shelter, not a replacement diagnosis.
  const note=p.note.replace(/\s/g,'')
@@ -297,7 +345,7 @@ function detail(p){
    ${p.place&&p.place!==p.home?'動物所在地　'+esc(p.place):''}
    ${contact(p)}</section>
    ${p.note?'<p class="note">收容所備註<br>'+esc(p.note)+'</p>':''}
-   <small>${source}<br>資料更新時間　${fetched}（臺灣時間）<br>資料異動日　${esc(calendarDay(p.updated)!==null&&p.updated>='2000-01-01'&&p.updated<=today?p.updated:'未提供')}<br>出發前請用收容編號向收容所確認認養狀態。</small>
+   <small>${esc(info.label)}<br>資料取得時間　${info.when}（臺灣時間）<br>資料異動日　${esc(calendarDay(p.updated)!==null&&p.updated>='2000-01-01'&&p.updated<=today?p.updated:'未提供')}<br>出發前請用收容編號向收容所確認認養狀態。</small>
   </div>`
  $('#content .favorite').onclick=()=>{
   toggleSaved(p.id)
@@ -321,21 +369,20 @@ $('#more').onclick=more
 order.onchange=render
 form.oninput=e=>{if(e.target.type==='search')exactHome='';render()}
 form.onsubmit=e=>e.preventDefault()
-form.onreset=()=>{exactHome='';setTimeout(render)}
+form.elements.city.onchange=()=>updateCity()
+form.onreset=()=>{stopCity();exactHome='';setTimeout(()=>{render();showFreshness()})}
 window.onhashchange=()=>page()
 document.querySelectorAll('header a').forEach(a=>a.onclick=()=>{if(a.hash===location.hash)page()})
 page()
 const refresh=(updated,label)=>{
  source=label
  if(updated){
+  // Discard only city overrides older than the start of a new nationwide request.
+  if(updated!==snapshot&&updated.started){
+   for(const [city,d] of regional)if(d.started<updated.started)regional.delete(city)
+  }
   snapshot=updated
   applyData()
-  const current=form.elements.city
-  const selected=current.value
-  current.length=1
-  for(const city of new Set(homes.map(h=>h.city)))current.add(new Option(city,city))
-  current.value=selected
-  if(current.selectedIndex<0)current.selectedIndex=0
   const n=limit
   render()
   while(limit<n&&limit<results.length)more()
@@ -364,18 +411,22 @@ return refresh
 const endpoint='https://data.moa.gov.tw/Service/OpenData/TransService.aspx?UnitId=QcbUEzN6E6DL&IsTransData=1'
 const fields='animal_id animal_subid animal_kind animal_Variety animal_sex animal_age animal_bodytype animal_colour shelter_name shelter_tel shelter_address album_file animal_sterilization animal_bacterin animal_remark animal_update animal_place animal_closeddate animal_createtime animal_opendate'.split(' ')
 const keys='id code kind breed sex age size color home tel address photo fixed vaccine note updated place end created start'.split(' ')
-function valid(data){
+function valid(data,city=''){
  if(!data||!Number.isFinite(Date.parse(data.fetchedAt))||!Array.isArray(data.pets))return false
  const a=data.pets
- return a.length>=5000&&a.every(p=>p&&keys.every(k=>typeof p[k]==='string')&&/^\d+$/.test(p.id)&&p.code&&p.home&&['狗','貓'].includes(p.kind))
-  &&new Set(a.map(p=>p.id)).size===a.length&&new Set(a.map(p=>p.home.slice(0,3))).size>=20&&new Set(a.map(p=>p.kind)).size===2
+ const coverage=city
+   ? a.length>0&&a.every(p=>p&&typeof p.home==='string'&&cityOf(p)===city)
+   : a.length>=5000&&new Set(a.map(p=>p?.home?.slice?.(0,3))).size>=20&&new Set(a.map(p=>p?.kind)).size===2
+ return coverage&&a.every(p=>p&&keys.every(k=>typeof p[k]==='string')&&/^\d+$/.test(p.id)&&p.code&&p.home&&['狗','貓'].includes(p.kind))
+  &&new Set(a.map(p=>p.id)).size===a.length
 }
 const includedPhotos=new Set(["1726734235880.png", "1730182142837.png", "1735627334930.png", "1735901329465.png", "1736564191806.png", "1792123317414.png", "1796004611553.png", "1796176764271.png", "1796286204247.png", "1796350311068.png", "1796350438497.png", "1796694320360.png", "1796701700127.png", "1796712522731.png", "1796714029739.png", "1796723362337.png", "1796723445125.png", "1796778651183.png", "1796862975537.png", "1796886659197.png", "1796955049466.png", "1796973519002.png", "1796980313967.png", "1796984381910.png", "1797149400419.png", "1797172267714.png", "1797215726890.png", "1797219054022.png", "1797228254201.png", "1797230164632.png", "f743f984-82d0-4e1e-99e0-a9da215397d4.JPG", "fdc0f196-93c7-45ab-a525-f67f73947a39.JPG"])
-async function liveData(){
- const controller=new AbortController()
+async function liveData(city='',controller=new AbortController()){
+ const started=Date.now()
+ const url=city?endpoint+'&animal_area_pkid='+areas[city]:endpoint
  const timeout=setTimeout(()=>controller.abort(),20000)
  try{
-  const response=await fetch(endpoint,{signal:controller.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'})
+  const response=await fetch(url,{signal:controller.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'})
   if(!response.ok)throw Error('HTTP '+response.status)
   const rows=await response.json()
   const pets=[]
@@ -395,8 +446,8 @@ async function liveData(){
    if(p.start<=today&&(!p.end||p.end>=today))pets.push(p)
   }
   const fetchedAt=new Date(Date.now()+8*3600000).toISOString().slice(0,19)+'+08:00'
-  const data={pets,fetchedAt,date:today}
-  if(!valid(data))throw Error('Invalid dataset')
+  const data={pets,fetchedAt,date:today,started}
+  if(!valid(data,city))throw Error('Invalid dataset')
   return data
  }catch(e){
   throw Error(controller.signal.aborted?'連線逾時':e.message.startsWith('HTTP')||e instanceof TypeError?'連線失敗':'資料檢查未通過')
@@ -405,7 +456,7 @@ async function liveData(){
 function bundled(){
  return new Promise(resolve=>{
   const script=document.createElement('script')
-  script.src='data.js'
+  script.src=location.protocol==='file:'?'data.js':'data.js?day='+taipeiDay()+'&slot='+Math.floor(Date.now()/3600000)
   script.onload=()=>resolve(typeof snapshot!=='undefined'?snapshot:null)
   script.onerror=()=>resolve(null)
   document.head.append(script)
@@ -443,7 +494,7 @@ async function load(){
  })
  const delay=new Promise(resolve=>setTimeout(()=>resolve({}),2000))
  let result=await Promise.race([remote,delay])
- const latest='農業部最新名單'
+ const latest='全臺即時資料'
  const remember=d=>localCopy(d).catch(()=>{})
  if(result.data){
   remember(result.data)
@@ -468,8 +519,18 @@ async function load(){
    if(final.data){
     remember(final.data)
     refresh(final.data,latest)
-   }else refresh(null,final.reason+label)
+    return
+   }
+   refresh(null,final.reason+label)
   }
+  // Retry once after a transient outage while the backup stays usable.
+  setTimeout(async()=>{
+   try{
+    const data=await liveData()
+    remember(data)
+    refresh(data,latest)
+   }catch{/* The current backup and its original timestamp remain visible. */}
+  },60000)
   return
  }
  const final=await remote
