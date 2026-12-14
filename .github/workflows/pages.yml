@@ -21,47 +21,29 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    outputs:
-      deploy: ${{ steps.data.outputs.deploy }}
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
-
-      - name: 下載最新開放資料
-        id: data
+        with:
+          persist-credentials: false
+      - name: 更新並驗證名單
         run: |
-          if [ "${{ github.event_name }}" = "push" ] &&
-             [ "$(python3 -c 'import json; print(json.load(open("data/meta.json", encoding="utf-8"))["data_date"])')" = "$(TZ=Asia/Taipei date +%F)" ]; then
-            echo "沿用 repo 內今日的備份資料"
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          elif python3 scripts/update_data.py; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event_name }}" = "schedule" ]; then
-            echo "::warning::開放資料下載失敗，今天不重新部署，網站保留上一次成功更新的資料"
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::開放資料下載失敗，這次沿用 repo 內的資料"
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" != push ] || ! grep -q "^const snapshot={\"date\":\"$(TZ=Asia/Taipei date +%F)\"" data.js; then
+            python3 update.py
           fi
-
-      - name: 檢查資料與網頁
-        if: steps.data.outputs.deploy == 'true'
-        run: python3 scripts/check_site.py
-
-      - name: 加上版本號，讓瀏覽器載入最新的 CSS 與 JS
-        if: steps.data.outputs.deploy == 'true'
-        run: sed -i "s/?v=dev/?v=${GITHUB_SHA::7}/g" index.html
-
+          node --check app.js
+          node -e "const d=JSON.parse(require('fs').readFileSync('data.js','utf8').split('const snapshot=')[1]); if(d.pets.length<5000)process.exit(1); console.log(d.date,d.pets.length)"
+          mkdir public
+          cp -r index.html app.js data.js style.css friends.svg photos public/
+          sed -i "s/app.js\"/app.js?v=${GITHUB_SHA::7}\"/;s/style.css\"/style.css?v=${GITHUB_SHA::7}\"/" public/index.html
       - uses: actions/configure-pages@v6
-        if: steps.data.outputs.deploy == 'true'
 
       - uses: actions/upload-pages-artifact@v5
-        if: steps.data.outputs.deploy == 'true'
         with:
-          path: .
+          path: public
 
   deploy:
     needs: build
-    if: needs.build.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
