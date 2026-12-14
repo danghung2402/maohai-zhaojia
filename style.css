@@ -9,26 +9,26 @@ svg{width:21px;height:21px;flex:none;vertical-align:middle}
 i{display:inline-flex}
 header{background:#fffef9;border-bottom:1px solid #f2eee4}
 .bar,nav,nav a,.brand,.total,form,label,.heading,.clear,.place,.actions,#more{display:flex;align-items:center}
-.bar{height:76px;justify-content:space-between}
+.bar{min-height:76px;flex-wrap:wrap;gap:4px 18px;padding:8px 0;justify-content:space-between}
 .brand{font-size:26px;letter-spacing:2px;font-weight:900;color:var(--green);gap:10px}
 .brand svg{width:38px;height:38px;transform:rotate(-13deg)}
-nav{gap:36px;height:100%;font-weight:bold}
-nav a{position:relative;gap:8px;height:100%}
-nav .active:after{content:"";position:absolute;bottom:10px;left:10%;width:80%;height:3px;border-radius:4px;background:var(--orange)}
-nav a:last-child{height:41px;padding:0 18px;border:1px solid var(--green);border-radius:30px}
+nav{gap:36px;min-height:48px;font-weight:bold}
+nav a{position:relative;gap:8px;min-height:42px;line-height:1.35;text-align:center}
+nav .active:after{content:"";position:absolute;bottom:0;left:10%;width:80%;height:3px;border-radius:4px;background:var(--orange)}
+nav a:last-child{padding-block:4px;padding:0 18px;border:1px solid var(--green);border-radius:30px}
 nav a:last-child.active,nav a:last-child:hover,#more,.actions a:first-child{background:var(--green);color:white}
 nav a:last-child:after{display:none}
 .hero{overflow:hidden;background:#faf3e3}
-.intro{position:relative;display:flex;align-items:center;height:298px;padding:0 0 38px 3%}
-.intro>div{position:relative;z-index:1}
-.intro img{width: min(53%,600px);position:absolute;bottom:28px;right:1%}
+.intro{position:relative;display:flex;align-items:center;min-height:298px;padding:22px 0 48px 3%;justify-content:space-between;gap:12px}
+.intro>div{position:relative;z-index:1;min-width:0;overflow-wrap:anywhere}
+.intro img{width:min(49%,565px);flex:none;align-self:flex-end;margin-bottom:-20px}
 .intro:after{content:"";position:absolute;bottom:-113px;left:85%;background:#dce7cc;width:60vw;height:220px;border-radius:50% 0 0 0;transform:rotate(-6deg)}
 .intro img{z-index:1}
 h1{font-size:clamp(38px,4vw,56px);font-weight:900;color:#194e39;letter-spacing:3px;line-height:1.35;margin:0}
-h1 span{position:relative;white-space:nowrap}
+h1 span{position:relative;display:inline-block;max-width:100%}
 h1 span:after{content:"";position:absolute;left:0;width:102%;bottom:-10px;height:10px;border-top:5px solid #f8ae57;border-radius:55%;transform:rotate(-3deg)}
 p{color:#5e665a;font-size:18px;margin:15px 0}
-.total{gap:7px;font-weight:bold;color:var(--green);font-size:17px}
+.total{flex-wrap:wrap;gap:7px;font-weight:bold;color:var(--green);font-size:17px}
 .total i,strong{color:var(--orange)}
 strong{font:800 30px Arial}
 form{position:relative;z-index:2;margin-top:-30px;background:white;padding:20px;gap:10px;border-radius:20px;box-shadow:0 5px 20px #49391c0d;border:1px solid #efeae0}
@@ -42,11 +42,11 @@ select{appearance:none;width:100%;position:absolute;inset:0;padding:0 21px 0 40p
 label:not(.search):after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);position:absolute;right:13px;top:calc(50% - 5px)}
 .clear{gap:5px;font-size:15px;white-space:nowrap}
 .clear:hover,nav a:hover,.place svg{color:var(--orange)}
-.heading{margin:32px 0 18px;gap:13px}
+.heading{flex-wrap:wrap;margin:32px 0 18px;gap:13px}
 h2,h3{margin:0;color:var(--green)}
 h2{font-size:25px;letter-spacing:1px}
 #count,footer,.place{color:#6a736a;font-size:14px}
-.sort{margin-left:auto;width:121px;height:36px;font-size:15px}
+.sort{flex-shrink:0;margin-left:auto;width:121px;height:36px;font-size:15px}
 .sort select{padding-left:28px}
 .sort:after{right:3px!important}
 #cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 20px}
@@ -61,7 +61,7 @@ article:hover img{transform:scale(1.04)}
 .name{font-weight:800;font-size:21px;padding:0;color:#1e4434}
 .name:after{content:"";position:absolute;inset:0}
 .name:focus-visible:after{border:3px solid orange;border-radius:17px}
-.tags{display:flex;gap:7px;margin:8px 0 13px}
+.tags{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 13px}
 .tags span{display:inline-flex;align-items:center;padding:3px 10px;font-size:14px;background:#eff3e9;border-radius:7px;white-space:nowrap}
 .tags .M{color:#356588;background:#e8f2fa}.tags .F{color:#ac534b;background:#fcebe7}
 .place{gap:5px;border-top:1px solid #f0eee6;padding-top:11px}
@@ -89,19 +89,19 @@ dialog img{width:100%;max-height:39vh;object-fit:contain;background:#f4f1e8}
 @media(max-width:1100px){
 form{flex-wrap:wrap}.search{order:-2}
 #cards{grid-template-columns:repeat(3,minmax(0,1fr))}
-.intro{padding-left:0;height:260px}.intro img{right:-4%}.intro p{font-size:16px}
+.intro{padding-left:0;min-height:260px}.intro p{font-size:16px}
 }
 @media(max-width:820px){
 #cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 form label{padding:0 8px}select{padding-left:32px}
-nav{gap:20px}.intro img{width:51%}.intro:after{display:none}
+nav{gap:20px}.intro img{width:44%}.intro:after{display:none}
 }
 @media(max-width:700px){
-.bar{height:62px}.brand{font-size:18px;gap:4px;letter-spacing:0}.brand svg{width:26px;height:26px}
-nav{gap:13px;font-size:13px}nav a:last-child{padding:0 8px;height:34px;gap:4px}nav svg{width:16px}
-.intro{align-items:flex-start;text-align:center;justify-content:center;height:300px;padding-top:22px}
-.intro img{width:338px;max-width:98%;right:50%;transform:translateX(50%);bottom:27px}
-h1{font-size:34px}.intro p{margin:8px 0 3px;font-size:14px}.total{justify-content:center;font-size:14px}strong{font-size:22px}
+.bar{min-height:62px;justify-content:space-around}.brand{font-size:18px;gap:4px;letter-spacing:0}.brand svg{width:26px;height:26px}
+nav{min-height:36px;gap:13px;font-size:13px}nav a:last-child{padding:0 8px;min-height:34px;gap:4px}nav svg{width:16px}
+.intro{flex-direction:column;align-items:center;text-align:center;min-height:0;padding:22px 0 28px;gap:8px}
+.intro img{width:338px;max-width:98%;align-self:center;margin:0}
+h1{font-size:clamp(26px,8vw,34px)}.intro p{margin:8px 0 3px;font-size:14px}.total{justify-content:center;font-size:14px}strong{font-size:22px}
 form{gap:7px;padding:12px;border-radius:16px}.search{flex:1 0 100%}.clear{order:1;width:31%;justify-content:center}
 form label{flex:1 0 30%;height:42px;font-size:14px}
 form svg{width:17px}label:not(.search):after{right:10px}form select{padding:0 15px 0 29px}
